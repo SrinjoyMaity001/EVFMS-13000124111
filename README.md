@@ -1,7 +1,10 @@
 # EV Fleet Management System (EVFMS)
 
-**Author:** Srinjoy Maity (Roll No: `13000124111`)  
-**Course:** CSE (5th Semester), Techno Main Salt Lake (`@ESC501`)
+[![Live Deployment](https://img.shields.io/badge/Live%20Demo-Vercel-0F766E?style=flat-square)](https://evfms-13000124111.vercel.app)
+
+- **Live Production URL:** https://evfms-13000124111.vercel.app
+- **Author:** Srinjoy Maity (Roll No: `13000124111`)  
+- **Course:** CSE (5th Semester), Techno Main Salt Lake (`@ESC501`)
 
 ## Overview
 Full-stack operational web platform for Electric Vehicle (EV) fleet management built with **Next.js 15 (App Router)**, **TypeScript**, **Tailwind CSS**, **Prisma ORM**, and **SQLite** (PostgreSQL-compatible).
