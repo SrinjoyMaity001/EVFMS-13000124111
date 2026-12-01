@@ -129,7 +129,9 @@ export async function executeWithTxGuard<TBody extends Record<string, unknown>, 
       });
 
       return { status, data: res.data };
-    });
+    },
+    { timeout: 20000 }
+  );
 
     return NextResponse.json(txOut.data, { status: txOut.status });
   } catch (err) {

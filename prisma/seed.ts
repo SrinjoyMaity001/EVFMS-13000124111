@@ -290,22 +290,25 @@ async function main() {
   });
 
   // 9. Evaluate Alerts across all 5 vehicles
-  await prisma.$transaction(async (tx) => {
-    for (const v of [v1, v2, v3, v4, v5]) {
-      await evaluateVehicleAlerts(tx, v.id, now);
-    }
-    await tx.auditEvent.create({
-      data: {
-        actorId: manager.id,
-        action: "SYSTEM_SEED",
-        objectType: "Database",
-        objectId: "EVFMS-KOLKATA",
-        outcome: "Accepted",
-        details: "Seeded 5 Kolkata EVs, 4 Chargers, 6 Trips, 4 Bookings, 2 WorkOrders & Active Alerts",
-        requestId: "seed-initial-2026",
-      },
-    });
-  });
+  await prisma.$transaction(
+    async (tx) => {
+      for (const v of [v1, v2, v3, v4, v5]) {
+        await evaluateVehicleAlerts(tx, v.id, now);
+      }
+      await tx.auditEvent.create({
+        data: {
+          actorId: manager.id,
+          action: "SYSTEM_SEED",
+          objectType: "Database",
+          objectId: "EVFMS-KOLKATA",
+          outcome: "Accepted",
+          details: "Seeded 5 Kolkata EVs, 4 Chargers, 6 Trips, 4 Bookings, 2 WorkOrders & Active Alerts",
+          requestId: "seed-initial-2026",
+        },
+      });
+    },
+    { timeout: 30000 }
+  );
 
   console.log("Seed completed successfully!");
 }
