@@ -1,0 +1,203 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String    @id @default(cuid())
+  fullName     String
+  email        String    @unique
+  passwordHash String
+  role         String    // Manager | Driver | Technician
+  active       Boolean   @default(true)
+  version      Int       @default(1)
+  createdAt    DateTime  @default(now())
+
+  sessions           Session[]
+  driverProfile      Driver?
+  reportedWorkOrders WorkOrder[] @relation("ReportedWorkOrders")
+  assignedWorkOrders WorkOrder[] @relation("AssignedWorkOrders")
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  userId    String
+  tokenHash String   @unique
+  expiresAt DateTime
+  revoked   Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Vehicle {
+  id               String  @id @default(cuid())
+  registration     String  @unique
+  model            String
+  capacityKWh      Float
+  consumptionKWhKm Float
+  connectorType    String  // CCS2 | Type2 | CHAdeMO
+  vehicleStatus    String  @default("Available") // Available | Maintenance | Retired
+  archived         Boolean @default(false)
+  version          Int     @default(1)
+
+  telemetries Telemetry[]
+  trips       Trip[]
+  bookings    Booking[]
+  workOrders  WorkOrder[]
+  alerts      Alert[]
+}
+
+model Driver {
+  id            String   @id @default(cuid())
+  userId        String   @unique
+  licenceNumber String   @unique
+  licenceExpiry DateTime
+  available     Boolean  @default(true)
+  archived      Boolean  @default(false)
+  version       Int      @default(1)
+
+  user  User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  trips Trip[]
+}
+
+model Telemetry {
+  id         String   @id // ReadingID (client-supplied or generated unique string)
+  vehicleId  String
+  observedAt DateTime
+  latitude   Float
+  longitude  Float
+  soc        Float
+  odometerKm Float
+  source     String   @default("Simulator-OBD")
+
+  vehicle Vehicle @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+
+  @@index([vehicleId, observedAt])
+}
+
+model Trip {
+  id            String    @id @default(cuid())
+  origin        String
+  destination   String
+  distanceKm    Float
+  plannedStart  DateTime
+  plannedEnd    DateTime
+  vehicleId     String?
+  driverId      String?
+  tripStatus    String    @default("Planned") // Planned | Assigned | Accepted | InProgress | Completed | Cancelled
+  actualStart   DateTime?
+  actualEnd     DateTime?
+  startOdometer Float?
+  endOdometer   Float?
+  version       Int       @default(1)
+
+  vehicle Vehicle? @relation(fields: [vehicleId], references: [id])
+  driver  Driver?  @relation(fields: [driverId], references: [id])
+}
+
+model Charger {
+  id            String  @id @default(cuid())
+  name          String
+  location      String
+  connectorType String  // CCS2 | Type2 | CHAdeMO
+  powerKW       Float
+  enabled       Boolean @default(true)
+  version       Int     @default(1)
+
+  bookings Booking[]
+}
+
+model Booking {
+  id            String   @id @default(cuid())
+  vehicleId     String
+  chargerId     String
+  startAt       DateTime
+  endAt         DateTime
+  targetSoC     Float
+  tariffINRkWh  Float
+  bookingStatus String   @default("Reserved") // Reserved | Active | Completed | Cancelled
+  version       Int      @default(1)
+
+  vehicle       Vehicle        @relation(fields: [vehicleId], references: [id])
+  charger       Charger        @relation(fields: [chargerId], references: [id])
+  chargeSession ChargeSession?
+}
+
+model ChargeSession {
+  id            String    @id @default(cuid())
+  bookingId     String    @unique
+  actualStart   DateTime
+  actualEnd     DateTime?
+  startMeterKWh Float
+  endMeterKWh   Float?
+  deliveredKWh  Float?
+  tariffINRkWh  Float
+  costINR       Float?
+  sessionStatus String    @default("Active") // Active | Completed
+  version       Int       @default(1)
+
+  booking Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+}
+
+model WorkOrder {
+  id           String    @id @default(cuid())
+  vehicleId    String
+  reporterId   String
+  technicianId String?
+  issueText    String
+  diagnosis    String?
+  workNotes    String?
+  workStatus   String    @default("Open") // Open | InProgress | Completed | Closed
+  openedAt     DateTime  @default(now())
+  closedAt     DateTime?
+  version      Int       @default(1)
+
+  vehicle    Vehicle @relation(fields: [vehicleId], references: [id])
+  reporter   User    @relation("ReportedWorkOrders", fields: [reporterId], references: [id])
+  technician User?   @relation("AssignedWorkOrders", fields: [technicianId], references: [id])
+}
+
+model Alert {
+  id             String    @id @default(cuid())
+  vehicleId      String
+  alertType      String    // LowBattery | StaleTelemetry | Maintenance
+  severity       String    // Critical | Warning | Info
+  firstSeen      DateTime  @default(now())
+  lastSeen       DateTime  @default(now())
+  acknowledgedBy String?
+  acknowledgedAt DateTime?
+  resolvedAt     DateTime?
+
+  vehicle Vehicle @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+
+  @@index([vehicleId, alertType, resolvedAt])
+}
+
+model AuditEvent {
+  id         String   @id @default(cuid())
+  actorId    String
+  action     String
+  objectType String
+  objectId   String
+  outcome    String   // Accepted | Rejected
+  details    String
+  occurredAt DateTime @default(now())
+  requestId  String
+}
+
+model CommandReceipt {
+  id            String   @id @default(cuid())
+  actorId       String
+  requestId     String
+  payloadDigest String
+  statusCode    Int
+  resultBody    String
+  recordedAt    DateTime @default(now())
+
+  @@unique([actorId, requestId])
+}
